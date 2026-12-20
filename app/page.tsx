@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import {
   ArrowUp,
   ArrowDownToLine,
   ArrowLeft,
   ArrowRight,
+  Check,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -17,6 +18,7 @@ import {
   Heart,
   Images,
   ListChecks,
+  Lock,
   Menu,
   Monitor,
   PanelsTopLeft,
@@ -64,6 +66,7 @@ const photos = [
 const workflow = [
   {
     name: "Organize",
+    mode: "LIBRARY",
     icon: Images,
     shot: "library",
     title: "One shoot, all in view.",
@@ -73,6 +76,7 @@ const workflow = [
   },
   {
     name: "Compare",
+    mode: "COMPARE",
     icon: GalleryHorizontalEnd,
     shot: "compare",
     title: "See the smallest difference.",
@@ -82,6 +86,7 @@ const workflow = [
   },
   {
     name: "Select",
+    mode: "SELECT",
     icon: Flag,
     shot: "selection",
     title: "Make the call.",
@@ -91,12 +96,40 @@ const workflow = [
   },
   {
     name: "Export",
+    mode: "EXPORT",
     icon: Send,
     shot: "export",
     title: "Send the right files.",
     description:
       "Preview a crop, choose a watermark, and export for web, social, or print. Hand off originals and confirmed RAW companions to an editor.",
     alt: "An export preview with branding and output settings",
+  },
+];
+
+const proofPhotos = [
+  {
+    id: "0001",
+    file: "IMG_1042.JPG",
+    label: "portrait under a veil",
+    x: "41.54%",
+    y: "40.76%",
+    initial: true,
+  },
+  {
+    id: "0002",
+    file: "IMG_1043.JPG",
+    label: "bride holding bouquet",
+    x: "90.49%",
+    y: "40.76%",
+    initial: true,
+  },
+  {
+    id: "0003",
+    file: "IMG_1046.JPG",
+    label: "couple walking on hill",
+    x: "41.60%",
+    y: "70.35%",
+    initial: false,
   },
 ];
 
@@ -236,14 +269,55 @@ function Hero({ getApp, tour }: { getApp: () => void; tour: () => void }) {
     true,
     false,
   ]);
+  const [interacted, setInteracted] = useState(false);
+  const [hud, setHud] = useState<{
+    seq: number;
+    kind: "pick" | "unpick" | "rate" | "clear-rate";
+    value?: number;
+  } | null>(null);
+  const hudSeq = useRef(0);
+  const hudTimer = useRef<number | null>(null);
   const start = useRef<[number, number] | null>(null);
   const hero = useRef<HTMLElement>(null);
   const photo = photos[index];
-  const update = (offset: number) =>
+
+  useEffect(() => {
+    return () => {
+      if (hudTimer.current !== null) window.clearTimeout(hudTimer.current);
+    };
+  }, []);
+
+  const flashHud = (
+    kind: "pick" | "unpick" | "rate" | "clear-rate",
+    value?: number,
+  ) => {
+    hudSeq.current += 1;
+    setHud({ seq: hudSeq.current, kind, value });
+    if (hudTimer.current !== null) window.clearTimeout(hudTimer.current);
+    hudTimer.current = window.setTimeout(() => {
+      setHud(null);
+    }, 480);
+  };
+
+  const update = (offset: number) => {
+    setInteracted(true);
     setIndex((i) => (i + offset + photos.length) % photos.length);
-  const score = (n: number) =>
+  };
+  const jump = (nextIndex: number) => {
+    setInteracted(true);
+    setIndex(nextIndex);
+  };
+  const score = (n: number) => {
+    setInteracted(true);
     rate((s) => s.map((v, i) => (i === index ? n : v)));
-  const flag = () => mark((p) => p.map((v, i) => (i === index ? !v : v)));
+    flashHud(n === 0 ? "clear-rate" : "rate", n);
+  };
+  const flag = () => {
+    setInteracted(true);
+    const nextPick = !picks[index];
+    mark((p) => p.map((v, i) => (i === index ? nextPick : v)));
+    flashHud(nextPick ? "pick" : "unpick");
+  };
   useEffect(() => {
     function keyboard(e: KeyboardEvent) {
       if (
@@ -263,7 +337,7 @@ function Hero({ getApp, tour }: { getApp: () => void; tour: () => void }) {
     }
     window.addEventListener("keydown", keyboard);
     return () => window.removeEventListener("keydown", keyboard);
-  }, [index]);
+  }, [index, picks]);
   return (
     <section
       className="hero"
@@ -294,6 +368,48 @@ function Hero({ getApp, tour }: { getApp: () => void; tour: () => void }) {
             src={"/images/" + p.id + ".webp"}
           />
         ))}
+        <div className="viewfinder" aria-hidden="true">
+          <i className="vf-tl" />
+          <i className="vf-tr" />
+          <i className="vf-bl" />
+          <i className="vf-br" />
+        </div>
+        <div className="hero-hud-layer" aria-hidden="true">
+          {hud && (
+            <div key={hud.seq} className="hero-hud" data-kind={hud.kind}>
+              {hud.kind === "pick" && (
+                <>
+                  <Flag size={13} fill="currentColor" />
+                  <span>FLAGGED · PICK</span>
+                </>
+              )}
+              {hud.kind === "unpick" && (
+                <>
+                  <Flag size={13} />
+                  <span>PICK CLEARED</span>
+                </>
+              )}
+              {hud.kind === "rate" && (
+                <>
+                  <span className="hud-stars">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <Star
+                        key={n}
+                        size={12}
+                        fill={
+                          (hud.value ?? 0) >= n ? "currentColor" : "none"
+                        }
+                        className={(hud.value ?? 0) >= n ? "lit" : "dim"}
+                      />
+                    ))}
+                  </span>
+                  <span className="hud-val">{hud.value} / 5</span>
+                </>
+              )}
+              {hud.kind === "clear-rate" && <span>RATING CLEARED</span>}
+            </div>
+          )}
+        </div>
       </div>
       <div className="wrap hero-inner">
         <div className="intro">
@@ -318,6 +434,22 @@ function Hero({ getApp, tour }: { getApp: () => void; tour: () => void }) {
               </span>
               Take a tour
             </button>
+          </div>
+          <div
+            className={interacted ? "hero-hint faded" : "hero-hint"}
+            aria-hidden={interacted}
+          >
+            <span>
+              <kbd>P</kbd> to pick
+            </span>
+            <i aria-hidden="true">·</i>
+            <span>
+              <kbd>1–5</kbd> to rate
+            </span>
+            <i aria-hidden="true">·</i>
+            <span>
+              <kbd>←</kbd> <kbd>→</kbd> to scrub
+            </span>
           </div>
         </div>
         <div
@@ -363,7 +495,7 @@ function Hero({ getApp, tour }: { getApp: () => void; tour: () => void }) {
                 aria-label={"View photo " + (i + 1) + ", " + p.alt}
                 aria-pressed={i === index}
                 key={p.id}
-                onClick={() => setIndex(i)}
+                onClick={() => jump(i)}
               >
                 <img src={"/images/" + p.id + "-sm.webp"} alt="" />
               </button>
@@ -396,27 +528,105 @@ function Hero({ getApp, tour }: { getApp: () => void; tour: () => void }) {
   );
 }
 
-function AppScreen({ step }: { step: number }) {
+function AppScreen({ step, loupe = false }: { step: number; loupe?: boolean }) {
   const item = workflow[step];
+  const [lens, setLens] = useState<{
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  } | null>(null);
+  const canLoupe = loupe && step === 1;
+
+  useEffect(() => {
+    setLens(null);
+  }, [step]);
+
+  const move = (e: MouseEvent<HTMLDivElement>) => {
+    if (!canLoupe || !window.matchMedia("(hover: hover) and (pointer: fine)").matches)
+      return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    setLens({
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+      w: rect.width,
+      h: rect.height,
+    });
+  };
+
   return (
     <div className="app-shot">
-      <img
-        key={item.shot}
-        loading="lazy"
-        src={"/images/" + item.shot + ".webp"}
-        alt={item.alt}
-      />
-      <span className="lights" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </span>
+      <div className="app-titlebar" aria-hidden="true">
+        <span className="app-dots">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className="app-path">~/Shoots/Elopement_2026</span>
+        <span className="app-mode">{item.mode}</span>
+      </div>
+      <div
+        className={canLoupe ? "app-stage loupe-ready" : "app-stage"}
+        onMouseMove={canLoupe ? move : undefined}
+        onMouseLeave={canLoupe ? () => setLens(null) : undefined}
+      >
+        <img
+          key={item.shot}
+          loading="lazy"
+          src={"/images/" + item.shot + ".webp"}
+          alt={item.alt}
+        />
+        {canLoupe && !lens && (
+          <span className="loupe-hint" aria-hidden="true">
+            <ScanSearch size={12} />
+            Hover for 2× loupe
+          </span>
+        )}
+        {canLoupe && lens && (
+          <span
+            className="loupe"
+            aria-hidden="true"
+            style={{
+              left: lens.x,
+              top: lens.y,
+              backgroundImage: 'url("/images/' + item.shot + '.webp")',
+              backgroundSize: `${lens.w * 2}px ${lens.h * 2}px`,
+              backgroundPosition: `${86 - lens.x * 2}px ${86 - lens.y * 2}px`,
+            }}
+          >
+            <i className="loupe-cross" />
+            <span className="loupe-readout">2.0×</span>
+          </span>
+        )}
+      </div>
     </div>
   );
 }
 
 function Workflow({ tour }: { tour: (s: number) => void }) {
   const [step, choose] = useState(0);
+  const stepRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [rail, setRail] = useState({ top: 0, height: 0 });
+
+  useEffect(() => {
+    const sync = () => {
+      const el = stepRefs.current[step];
+      if (!el) return;
+      setRail({ top: el.offsetTop, height: el.offsetHeight });
+    };
+    sync();
+    const ro = new ResizeObserver(sync);
+    stepRefs.current.forEach((el) => {
+      if (el) ro.observe(el);
+    });
+    window.addEventListener("resize", sync);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", sync);
+    };
+  }, [step]);
+
   return (
     <section className="workflow section" id="workflow">
       <div className="wrap">
@@ -426,14 +636,32 @@ function Workflow({ tour }: { tour: (s: number) => void }) {
         </h2>
         <div className="flow-grid">
           <div className="steps">
+            <span className="step-rail" aria-hidden="true">
+              <i
+                className="step-rail-bar"
+                style={{
+                  transform: `translateY(${rail.top}px)`,
+                  height: `${rail.height}px`,
+                }}
+              />
+            </span>
             {workflow.map(({ name, icon: Icon, description }, i) => (
-              <div key={name} className={step === i ? "step chosen" : "step"}>
+              <div
+                key={name}
+                ref={(el) => {
+                  stepRefs.current[i] = el;
+                }}
+                className={step === i ? "step chosen" : "step"}
+              >
                 <button
                   aria-expanded={step === i}
                   onClick={() => choose(i)}
                   aria-controls={"step-" + i}
                 >
-                  <Icon size={21} />
+                  <span className="step-index" aria-hidden="true">
+                    0{i + 1}
+                  </span>
+                  <Icon size={19} />
                   {name}
                   <ChevronRight size={17} />
                 </button>
@@ -451,7 +679,7 @@ function Workflow({ tour }: { tour: (s: number) => void }) {
             onClick={() => tour(step)}
             aria-label={"Expand " + workflow[step].name + " screen"}
           >
-            <AppScreen step={step} />
+            <AppScreen step={step} loupe />
           </button>
         </div>
       </div>
@@ -477,6 +705,35 @@ const features: [LucideIcon, string, string][] = [
   ],
 ];
 function Features() {
+  const [favs, setFavs] = useState(() => proofPhotos.map((p) => p.initial));
+  const [tapped, setTapped] = useState(false);
+  const [toast, setToast] = useState<{
+    seq: number;
+    file: string;
+    added: boolean;
+  } | null>(null);
+  const toastSeq = useRef(0);
+  const toastTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
+    };
+  }, []);
+
+  const toggleFav = (idx: number) => {
+    const added = !favs[idx];
+    const file = proofPhotos[idx].file;
+    setFavs((prev) => prev.map((v, i) => (i === idx ? added : v)));
+    setTapped(true);
+    toastSeq.current += 1;
+    setToast({ seq: toastSeq.current, file, added });
+    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => {
+      setToast(null);
+    }, 3400);
+  };
+
   return (
     <section className="features section" id="features">
       <div className="wrap">
@@ -489,12 +746,70 @@ function Features() {
               className="proof-bg"
             />
             <div className="phone">
-              <img
-                loading="lazy"
-                src="/images/mobile.webp"
-                alt="Client gallery with two wedding photos favourited"
-              />
+              <div className="phone-screen">
+                <img
+                  loading="lazy"
+                  src="/images/mobile.webp"
+                  alt="Client gallery with wedding photos available to favourite"
+                />
+                {proofPhotos.map((item, idx) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={
+                      "proof-heart" +
+                      (favs[idx] ? " active" : "") +
+                      (!tapped && idx === 2 ? " pulse" : "")
+                    }
+                    style={{ left: item.x, top: item.y }}
+                    aria-pressed={favs[idx]}
+                    aria-label={
+                      (favs[idx] ? "Unfavourite " : "Favourite ") +
+                      item.file +
+                      " (" +
+                      item.label +
+                      ")"
+                    }
+                    onClick={() => toggleFav(idx)}
+                  >
+                    <Heart
+                      aria-hidden="true"
+                      fill={favs[idx] ? "currentColor" : "none"}
+                    />
+                  </button>
+                ))}
+              </div>
             </div>
+            <div
+              className={tapped ? "proof-hint faded" : "proof-hint"}
+              aria-hidden={tapped}
+            >
+              Tap a heart to preview live sync
+            </div>
+            {toast && (
+              <div
+                key={toast.seq}
+                className="proofing-toast"
+                role="status"
+                aria-live="polite"
+              >
+                {toast.added ? (
+                  <>
+                    <Check size={14} className="toast-check" aria-hidden="true" />
+                    <span>
+                      Client favourited <strong>{toast.file}</strong> · Synced
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Heart size={13} className="toast-muted" aria-hidden="true" />
+                    <span>
+                      Removed <strong>{toast.file}</strong> · Synced
+                    </span>
+                  </>
+                )}
+              </div>
+            )}
           </div>
           <div className="feature-text">
             <div className="eyebrow">Client proofing</div>
@@ -514,13 +829,68 @@ function Features() {
           </div>
         </div>
         <div className="tools">
-          {features.map(([Icon, title, text]) => (
-            <article key={title}>
-              <Icon size={26} />
-              <h3>{title}</h3>
-              <p>{text}</p>
-            </article>
-          ))}
+          <article className="bento-card">
+            <div className="bento-visual dup-visual" aria-hidden="true">
+              <div className="dup-stack">
+                <span className="dup-frame dup-back">
+                  <img src="/images/1049-sm.webp" alt="" loading="lazy" />
+                </span>
+                <span className="dup-frame dup-front">
+                  <img src="/images/1049-sm.webp" alt="" loading="lazy" />
+                </span>
+              </div>
+              <span className="match-pill">
+                <i />
+                98% match
+              </span>
+            </div>
+            <div className="bento-copy">
+              <ScanSearch size={22} />
+              <h3>{features[0][1]}</h3>
+              <p>{features[0][2]}</p>
+            </div>
+          </article>
+
+          <article className="bento-card">
+            <div className="bento-visual" aria-hidden="true">
+              <div className="match-list">
+                <div className="match-row">
+                  <span>IMG_1049.JPG</span>
+                  <span className="status-ok">✓</span>
+                </div>
+                <div className="match-row">
+                  <span>IMG_1044.JPG</span>
+                  <span className="status-ok">✓</span>
+                </div>
+                <div className="match-row">
+                  <span>IMG_1088.JPG</span>
+                  <span className="status-warn">?</span>
+                </div>
+              </div>
+            </div>
+            <div className="bento-copy">
+              <ListChecks size={22} />
+              <h3>{features[1][1]}</h3>
+              <p>{features[1][2]}</p>
+            </div>
+          </article>
+
+          <article className="bento-card">
+            <div className="bento-visual" aria-hidden="true">
+              <div className="path-badge">
+                <div className="path-line">
+                  <Lock size={13} />
+                  <span>Macintosh HD / Shoots / RAW — Untouched</span>
+                </div>
+                <div className="path-meta">READ-ONLY · LOCAL SIDECAR</div>
+              </div>
+            </div>
+            <div className="bento-copy">
+              <HardDrive size={22} />
+              <h3>{features[2][1]}</h3>
+              <p>{features[2][2]}</p>
+            </div>
+          </article>
         </div>
       </div>
     </section>
@@ -530,7 +900,7 @@ function Features() {
 function FAQ() {
   return (
     <section id="faq" className="faq section wrap">
-      <div>
+      <div className="faq-intro">
         <div className="eyebrow">FAQ</div>
         <h2>
           Good to <em>know.</em>
@@ -540,7 +910,7 @@ function FAQ() {
         {questions.map(([title, text]) => (
           <details key={title}>
             <summary>
-              {title}
+              <span className="faq-q">{title}</span>
               <Plus size={20} />
             </summary>
             <p>{text}</p>
@@ -677,7 +1047,9 @@ function Downloads({ close }: { close: () => void }) {
     <Dialog close={close} title="Download Pixetil" kind="downloads">
       <img src="/mark.svg" width={44} height={44} alt="" />
       <h2>Download Pixetil</h2>
-      <p>Desktop edition · Version 1.1.0</p>
+      <p>
+        Desktop edition · <span className="mono">v1.1.0</span>
+      </p>
       {[
         ["Mac", "Apple silicon · ZIP · 152 MB", "Pixetil-1.1.0-arm64.zip"],
         [
@@ -700,7 +1072,7 @@ function Downloads({ close }: { close: () => void }) {
           {i === 0 ? <Monitor /> : i === 1 ? <PanelsTopLeft /> : <FolderOpen />}
           <span>
             {name}
-            <small>{info}</small>
+            <small className="mono">{info}</small>
           </span>
           <ArrowDownToLine size={19} />
         </a>
@@ -743,6 +1115,9 @@ export default function Page() {
               <Download size={19} />
               Download Pixetil
             </button>
+            <p className="end-meta">
+              v1.1.0 · Apple Silicon &amp; Windows 64-bit · 100% Offline
+            </p>
           </div>
         </section>
       </main>
