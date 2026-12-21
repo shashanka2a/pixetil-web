@@ -1,19 +1,16 @@
 # Pixetil Landing Page Design
 
-This document captures the current structure, visual system, copy, interactions, responsive behavior, and user flow of the Pixetil landing page as implemented in [`app/page.tsx`](app/page.tsx), [`app/layout.tsx`](app/layout.tsx), and [`app/globals.css`](app/globals.css).
+This document captures the current structure, visual system, copy, interactive SVG micro-mechanics, subtle scroll effects, responsive behavior, and user flow of the Pixetil landing page as implemented in [`app/page.tsx`](app/page.tsx), [`app/optical.tsx`](app/optical.tsx), [`app/layout.tsx`](app/layout.tsx), and [`app/globals.css`](app/globals.css).
 
 ## 1. Aesthetic Direction & Technical Footprint
 
-- **Aesthetic:** *Precision optical instrument* (Leica / Capture One) — monochrome graphite surfaces, warm silver editorial serif accents, crisp `#f5f5f4` primary CTAs, strict `--ice` (`#a3d9ff`) reserved for active optical states, technical monospace readouts, top-lit `1px` specular edges, and subtle static 35mm film grain.
-- **Type:** Single-page marketing and interactive preview site built with Next.js 16, React 19, and TypeScript (`"use client"` in `app/page.tsx`). No backend routes or external API calls.
+- **Aesthetic:** *Precision optical instrument* (Leica / Capture One) — monochrome graphite surfaces, warm silver editorial serif accents, crisp `#f5f5f4` primary CTAs, strict `--ice` (`#a3d9ff`) reserved for active optical states, technical monospace readouts, top-lit `1px` specular edges, static 35mm film grain, and restrained optical SVG interactions.
+- **Type:** Single-page marketing and interactive preview site built with Next.js 16, React 19, and TypeScript (`"use client"` in `app/page.tsx` and `app/optical.tsx`). No backend routes or external API calls.
 - **Metadata (`app/layout.tsx`):**
   - **Title:** `Pixetil — Photo culling and delivery for photographers`
   - **Description:** `Review a shoot, compare frames, match client picks, and export the final set. Pixetil runs offline on Mac and Windows.`
   - **Language & theme color:** `<html lang="en">`, `viewport.themeColor = "#101112"`
-- **Brand Assets:**
-  - [`public/mark.svg`](public/mark.svg): Geometric `P` mark (`64×64` viewBox) with pearl and silver linear gradients.
-  - [`app/icon.png`](app/icon.png): App favicon / icon.
-- **Next.js Config (`next.config.ts`):** `devIndicators: false`, `poweredByHeader: false`, `turbopack.root = process.cwd()`.
+- **Brand Assets:** Inline `BrandMark` SVG (`64×64` viewBox using `useId()` for unique gradient/clip IDs) with pearl and silver gradients plus hover glint sheen; [`public/mark.svg`](public/mark.svg) and [`app/icon.png`](app/icon.png).
 - **Local Preview & Port:** `http://127.0.0.1:3117` for both `npm run dev` and `npm start`.
 
 ---
@@ -29,34 +26,29 @@ This document captures the current structure, visual system, copy, interactions,
 | `--recess` | `#0d0f11` | Recessed bento micro-graphic chambers |
 | `--paper` | `#f5f5f4` | Primary text and primary CTA background (`#ffffff` hover) |
 | `--silver` | `#d4d7dc` | Editorial `<em>` serif heading accents, secondary technical labels, footer back-to-top link |
-| `--muted` | `#a9adb2` | Body copy, eyebrows, FAQ `+` icon, app title bar path |
+| `--muted` | `#a9adb2` | Body copy, eyebrows, FAQ `+` / `−` icon, app title bar path |
 | `--dim` | `#7c828a` | Shortcut hints, inactive step indices, app mode tag, path metadata |
-| `--ice` | `#a3d9ff` | **Strictly active optical states:** active nav underline, selected filmstrip frame ring, active pick flag, HUD pick/star accents, gliding workflow progress rail & active step icon/index, loupe crosshair & `2.0×` readout, synced proofing check, `98% match` pill, matched client list checks, focus rings |
-| `--specular` / `--specular-top` | `rgba(255,255,255,0.08)` / `rgba(255,255,255,0.22)` | Directional `1px` top-lit specular borders on app frames, dialogs, bento cards, proofing container, HUD pills, and zoom viewport |
+| `--ice` | `#a3d9ff` | **Strictly active optical states:** active nav underline, scroll vernier progress, selected filmstrip frame ring, active pick flag & arc, HUD pick/star accents, gliding workflow progress rail, optical scanline, loupe crosshair & `2.0×` readout, proofing sync conduit / heart burst / toast check, `98% match` ring, matched client checks, FAQ open dial, back-to-top ring, focus rings |
+| `--specular` / `--specular-top` | `rgba(255,255,255,0.08)` / `rgba(255,255,255,0.22)` | Directional `1px` top-lit specular borders across frames, dialogs, bento cards, proofing container, HUD pills, and zoom viewport |
 | `--line` | `rgba(255,255,255,0.12)` | Hairline dividers for header, workflow rows, features band, FAQ rows, and download rows |
-| Warning accent | `#e5c07b` | Unmatched `?` indicator inside the client-list bento tile |
+| Warning accent | `#e5c07b` | Unmatched `?` ring indicator inside the client-list bento tile |
 
 ### Typography
 
 - **Primary Sans:** Local variable `Inter` ([`app/fonts/inter.woff2`](app/fonts/inter.woff2), `100 900`, CSS var `--inter`, `display: swap`), base `400 16px/1.5`, `letter-spacing: -0.015em`.
 - **Editorial Accent:** `@fontsource/instrument-serif` Latin 400 Italic (`font: italic 400 1.13em/0.96 "Instrument Serif", Georgia, serif`, color `--silver`) on `<em>` inside headings.
-- **Technical Monospace:** `@fontsource/jetbrains-mono` Latin `400` and `500` (`--mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace`) with `tabular-nums` for:
-  - Eyebrows (`10.5px`, uppercase, `0.16em` tracking, muted silver)
-  - Filenames (`IMG_1049.JPG`), counters (`01 / 07`, `01 / 04`)
-  - Hero HUD badge (`FLAGGED · PICK`, `PICK CLEARED`, `n / 5`, `RATING CLEARED`)
-  - Physical `1px` `<kbd>` keycaps (`P`, `1–5`, `←`, `→`) and shortcut hint
-  - Workflow step indices (`01`–`04`), `View full screen` action, recessed app title bar (`~/Shoots/Elopement_2026` + mode label), loupe readout (`2.0×`)
-  - Proofing live-sync hint and frosted-glass toast pill (`Client favourited IMG_1046.JPG · Synced`)
-  - Bento micro-graphic labels (`98% match`, client list rows, `Macintosh HD / Shoots / RAW — Untouched`, `READ-ONLY · LOCAL SIDECAR`)
-  - Closing CTA sub-caption (`v1.1.0 · Apple Silicon & Windows 64-bit · 100% Offline`)
-  - Downloads modal version (`v1.1.0`) and build metadata lines
+- **Technical Monospace:** `@fontsource/jetbrains-mono` Latin `400` and `500` (`--mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace`) with `tabular-nums` for eyebrows, filenames, counters, HUD badges, `<kbd>` keycaps, step indices, title bar paths, loupe readouts, proofing toast, bento micro-graphics, FAQ open dial, closing metadata, and Downloads modal specs.
 
-### Materiality & Motion
+### Materiality, Scroll Controller & Motion
 
-- **Micro-Grain Overlay:** Static inline SVG `<feTurbulence>` (`fractalNoise`, `baseFrequency="0.82"`, `numOctaves="3"`) applied via `body::after` (`position: fixed; inset: 0; z-index: 50; opacity: 0.028; pointer-events: none`) to eliminate dark gradient banding and evoke 35mm film grain.
-- **Directional `1px` Specular Borders:** `border: 1px solid var(--specular); border-top-color: var(--specular-top);` plus `inset 0 1px 0 rgba(255,255,255,0.06–0.14)` highlights across machined dark surfaces.
-- **Container (`.wrap`):** `calc(100% - 2 * var(--edge))`, `max-width: 1512px`, `--edge: clamp(28px, 6.25vw, 132px)`.
-- **Motion:** Hero cross-fade `0.65s`, HUD flash `450ms`, gliding progress rail `0.34s cubic-bezier(0.22, 1, 0.36, 1)`, toast slide-in `0.28s`, FAQ hover `0.22s`, screenshot/dialog fade `0.38s` / `0.22s`, and full `@media (prefers-reduced-motion: reduce)` override.
+- **Micro-Grain Overlay:** Static inline SVG `<feTurbulence>` (`fractalNoise`, `baseFrequency="0.82"`, `numOctaves="3"`) on `body::after` (`position: fixed; inset: 0; z-index: 50; opacity: 0.028; pointer-events: none`).
+- **Scroll Controller (`useOpticalScroll` in `app/optical.tsx`):** Single passive `requestAnimationFrame`-throttled scroll listener writing CSS custom properties directly on `:root` (zero React re-renders during scroll):
+  - `--scroll-progress` (`0..1`): Drives the GPU-composited header `scaleX` `.scroll-vernier` hairline and the footer `Back to top` circular ring (`strokeDasharray: 87.9646`).
+  - `--hero-scroll` (`0..1`): Subtle parallax drift (`+54px`, `scale 1 → 1.03`) on `.hero-art img` and gentle fade (`1 → 0.25`) on `.viewfinder`.
+  - `--proof-scroll` (`-1..1`): Opposing multi-plane depth on `.proof-bg` (`-18px`) vs `.phone` (`+12px`).
+  - `--end-scroll` (`0..1`): Horizon settle (`scale 1.06 → 1.0`) and subtle parallax on `.end img` and `.end-inner`.
+- **Scroll Reveals (`useReveal`):** One-shot `IntersectionObserver` (`threshold: 0.14`) marking `[data-reveal]` sections and bento cards `[data-in="true"]` (staggered `0.08s` / `0.16s` delays on bento tiles) to trigger fade/translate entrances and SVG stroke-draw sequences. Immediately visible under `prefers-reduced-motion: reduce`.
+- **Reduced Motion:** Full `@media (prefers-reduced-motion: reduce)` override disables transitions, animations, parallax transforms, and keeps reveal blocks visible with finished strokes.
 
 ---
 
@@ -64,13 +56,13 @@ This document captures the current structure, visual system, copy, interactions,
 
 ```mermaid
 flowchart TD
-    Skip["Skip link (#workflow)"] --> Header["Fixed Header (#main-nav)"]
-    Header --> Hero["#overview — Hero, Viewfinder HUD & Filmstrip"]
-    Hero --> Workflow["#workflow — Progress Rail, Title Bar & Compare Loupe"]
-    Workflow --> Features["#features — Interactive Proofing Phone + Bento Tiles"]
-    Features --> FAQ["#faq — Sticky Header & 6-Item Accordion"]
-    FAQ --> EndCTA["Closing CTA Banner (.end) + Horizon Melt"]
-    EndCTA --> Footer["Footer + Back to top (#overview)"]
+    Skip["Skip link (#workflow)"] --> Header["Fixed Header + SVG Scroll Vernier + Glint Mark"]
+    Header --> Hero["#overview — Viewfinder SVG, Reticle, HUD & Filmstrip"]
+    Hero --> Workflow["#workflow — Tick Rail, Scanline & Loupe Dial"]
+    Workflow --> Features["#features — Sync Conduit SVG, Heart Burst & Bento SVGs"]
+    Features --> FAQ["#faq — Sticky Progress Dial & Morphing + / −"]
+    FAQ --> EndCTA["Closing CTA (.end) + Horizon Arcs & Scroll Settle"]
+    EndCTA --> Footer["Diamond Divider SVG + Footer + Top Dial SVG"]
 
     Hero -- "Download Pixetil" --> DownloadsModal["Downloads Dialog"]
     Hero -- "Take a tour" --> TourModal["Product Tour Dialog (Step 1)"]
@@ -100,102 +92,56 @@ stateDiagram-v2
 
 ---
 
-## 4. Section-by-Section Details
+## 4. Section-by-Section Details & SVG Interactions
 
-### Skip Link & Fixed Header
-
-- **Skip Link:** Off-screen `top: -100px`, revealed on focus (`z-index: 60`).
-- **Header (`.header`):** Fixed, switches to `.solid` (`rgba(16, 17, 18, 0.92)`, `blur(22px)`, height `70px`) when `scrollY > 40` or menu is open.
-- **Controls:** `Brand`, 4 anchor links (`Overview`, `Workflow`, `Features`, `FAQ`) with scroll-spy `aria-current="location"` (`--ice` `1.5px` underline), specular-bordered `Download` pill, and mobile menu toggle (`<= 720px`).
+### Header & Brand Mark
+- `BrandMark`: Inline pearl/silver `P` SVG using `useId()` with a diagonal specular glint rect sweeping across the clipped mark on hover.
+- Fixed `.header` (`88px` → `70px` `.solid` when `scrollY > 40` or menu open), 4 scroll-spy links (`--ice` underline), specular `Download` pill, and mobile drawer toggle (`<= 720px`).
+- **SVG Scroll Vernier (`.scroll-vernier`):** `1.5px` `--ice` hairline along the bottom edge of `.header.solid`, scaled smoothly via `transform: scaleX(var(--scroll-progress))`.
 
 ### 1. Hero / Overview (`#overview`)
-
-Full-bleed dark showcase (`min-height: clamp(730px, 100svh, 1100px)`) doubling as a working culling preview.
-
-- **Viewfinder Overlay (`.viewfinder`):** Four `8px × 8px` `1px` hairline corner brackets (`rgba(255,255,255,0.56)` with subtle `1px` dark drop-shadow) framing the active photograph (`top: calc(var(--nav) + 34px); right: var(--edge); bottom: 152px; left: 46%` on desktop).
-- **Darkroom HUD Flash (`.hero-hud`):** Triggered on any pick toggle or star rating change; flashes for `450ms` (remounted via monotonic key, unmounted at `480ms`) inside the lower viewfinder zone:
-  - Picked: `FLAGGED · PICK` (`--ice` icon & specular tint)
-  - Unpicked: `PICK CLEARED`
-  - Rated `1–5`: 5 stars (lit in `--ice`) + `{n} / 5`
-  - Cleared (`0`): `RATING CLEARED`
-- **Intro Copy Block:** Eyebrow `Photo culling & delivery`, `<h1>` `Find the frames` / `<em>worth keeping.</em>`, lead copy, `#f5f5f4` primary `Download Pixetil` CTA (`#101112` ink), and `Take a tour` play link.
-- **Shortcut Hint (`.hero-hint`):** Muted monospace strip directly below `.hero-actions` with physical `1px` top-lit `<kbd>` keycaps (`P` to pick · `1–5` to rate · `←` `→` to scrub). Fades out (`opacity: 0`) after the user's first hero interaction.
-- **Interactive Filmstrip (`.film`):** Pick flag toggle (`P`), monospace `IMG_{id}.JPG` (`aria-live="polite"`), 1–5 star buttons (`0–5` keys; clicking active star clears to `0`), 7-thumbnail strip (selected frame ringed in `2px solid var(--ice)`), monospace counter (`01 / 07`), and prev/next buttons. Touch swipe (`|dx| > 55 && |dx| > 2 * |dy|`). Keyboard shortcuts run when no dialog is open, no modifier key is pressed, and hero bottom >= `innerHeight / 2`.
-
-| # | ID | Alt Text | Desktop `y` / `w` | Initial Stars | Initial Pick |
-| --- | --- | --- | --- | --- | --- |
-| 1 | `1049` | Bride looking through layers of tulle | `54%` / `73%` | `5` | `true` |
-| 2 | `1044` | Newlyweds walking across a sunlit ridge | `95%` / `82%` | `4` | `false` |
-| 3 | `1048` | A bouquet in a shaft of afternoon light | `51%` / `73%` | `0` | `false` |
-| 4 | `1047` | A couple walking toward the sunset | `56%` / `66%` | `5` | `true` |
-| 5 | `1053` | A quiet moment among the redwoods | `100%` / `80%` | `3` | `false` |
-| 6 | `1042` | A sunlit portrait of a couple under a veil | `33%` / `69%` | `5` | `true` |
-| 7 | `1045` | Two hands meeting above the grass | `40%` / `76%` | `0` | `false` |
+- **`HeroViewfinderSvg`:** Four `10×10` inline SVG L-shaped corner brackets that lock inward on each slide change, a right-edge calibrated vertical focus ruler with a gliding `--ice` dot, a bottom horizontal vernier scale tracking index `0..6`, and a transient `88×88` focus-lock reticle ring pulse triggered on slide switch, pick, or rating.
+- **Darkroom HUD Flash (`.hero-hud`):** `450ms` pill positioned clear of the portrait face and bottom vernier (`padding-bottom: 48px`): `FLAGGED · PICK`, `PICK CLEARED`, 5 stars + `{n} / 5`, or `RATING CLEARED`.
+- **CTA Controls:** `#f5f5f4` `Download Pixetil` button and `Take a tour` play button surrounded by `TourApertureRing` (dashed SVG ring rotating `60deg` in `--ice` on hover).
+- **Shortcut Hint (`.hero-hint`):** Physical `1px` `<kbd>` keycaps (`P` to pick · `1–5` to rate · `←` `→` to scrub), fading out after first interaction.
+- **Interactive Filmstrip (`.film`):** Pick flag button wrapped in `FlagArcSvg` (circular `--ice` SVG stroke arc drawing smoothly when picked), monospace `IMG_{id}.JPG`, 1–5 star buttons, 7-thumbnail strip, `01 / 07` counter, prev/next buttons, swipe support, and scoped keyboard shortcuts (`ArrowLeft`/`ArrowRight`, `P`, `0–5`).
 
 ### 2. Workflow (`#workflow`)
-
-- **Left Rail Accordion (`.steps`):** Prefixed with monospace indices (`01`–`04`, `aria-hidden="true"` to keep button accessible names clean) and a vertical `1px` track with a gliding `2px` `--ice` progress bar measured dynamically from the active step's `offsetTop` and `offsetHeight` (`ResizeObserver` + resize listener). Expanding a step reveals its description and monospace `View full screen` trigger.
-- **App Frame (`.app-shot`):** Replaces floating macOS dots with a recessed `28px` dark title bar (`#0d0e10`, monochrome `7px` dots, centered monospace path `~/Shoots/Elopement_2026`, right-aligned mode label `LIBRARY` / `COMPARE` / `SELECT` / `EXPORT`) above the `2180 / 1317` screenshot stage.
-- **Optical Loupe (Step 2 — `Compare`):** Hovering `.app-stage` on fine-pointer devices activates a cursor-tracking `172px` circular `2×` optical loupe (`background-size: 200%`), complete with hairline `--ice` center crosshair and bottom `2.0×` monospace readout chip. When idle on desktop, displays a subtle `Hover for 2× loupe` pill.
-
-| Step | Index | Mode | Asset | Title |
-| --- | --- | --- | --- | --- |
-| Organize | `01` | `LIBRARY` | `/images/library.webp` | One shoot, all in view. |
-| Compare | `02` | `COMPARE` | `/images/compare.webp` | See the smallest difference. |
-| Select | `03` | `SELECT` | `/images/selection.webp` | Make the call. |
-| Export | `04` | `EXPORT` | `/images/export.webp` | Send the right files. |
+- **Left Accordion (`.steps`):** Monospace indices (`01`–`04`, `aria-hidden="true"`), vertical `WorkflowRailTicks` ruler SVG, and gliding `2px` `--ice` progress bar synced via `ResizeObserver`.
+- **App Frame (`.app-shot`):** Recessed `28px` `#0d0e10` title bar (`~/Shoots/Elopement_2026` + mode label) over the `2180 / 1317` stage.
+- **`StageScanSvg`:** Brief `0.56s` vertical `--ice` optical scanline sweep replayed when switching workflow steps.
+- **Step 2 (`Compare`) Optical Loupe:** `172px` circular `2.0×` cursor-tracking magnifier fitted with `LoupeDialSvg` — 36 radial degree ticks rotating subtly with horizontal cursor position, concentric inner ring, and hairline `--ice` crosshair.
 
 ### 3. Features (`#features`)
-
-Surface `#131517` bounded by `1px solid var(--line)`.
-
-- **Interactive Client Proofing (`.proof`):** `1046.webp` backdrop behind a phone mockup (`mobile.webp`) fitted with 3 interactive circular heart buttons aligned over the gallery frames:
-  - `#0001` (`IMG_1042.JPG`, initial `true`, `left: 41.54%; top: 40.76%`)
-  - `#0002` (`IMG_1043.JPG`, initial `true`, `left: 90.49%; top: 40.76%`)
-  - `#0003` (`IMG_1046.JPG`, initial `false`, `left: 41.60%; top: 70.35%` — pulses softly until tapped)
-  - Tapping a heart toggles its state, fades the `Tap a heart to preview live sync` hint, and displays a frosted-glass desktop toast pill (`3.4s` auto-dismiss):
-    - Added: `✓ Client favourited {file} · Synced` (tapping `#0003` displays `✓ Client favourited IMG_1046.JPG · Synced`)
-    - Removed: `Removed {file} · Synced`
-- **3 Bento Tiles (`.tools`):** `#141618` cards with directional `1px` top-lit specular borders and recessed `#0d0f11` UI micro-graphics:
-  1. **Review duplicates** (`ScanSearch`): Overlapping mini-frames (`1049-sm.webp`, rotated `-6deg` / `+3deg`) with a `98% match` pill (`--ice` dot).
-  2. **Match a client list** (`ListChecks`): 3-line monospace status panel (`IMG_1049.JPG ✓`, `IMG_1044.JPG ✓`, `IMG_1088.JPG ?`).
-  3. **Keep originals in place** (`HardDrive`): Read-only path badge with `Lock` icon (`Macintosh HD / Shoots / RAW — Untouched`) and `READ-ONLY · LOCAL SIDECAR`.
+- **Interactive Client Proofing (`.proof`):** `1046.webp` backdrop with opposing `--proof-scroll` depth behind `mobile.webp` containing 3 interactive heart buttons (`#0001` `IMG_1042.JPG`, `#0002` `IMG_1043.JPG`, `#0003` `IMG_1046.JPG` pulsing softly until tapped).
+  - Tapping a heart triggers `HeartBurstSvg` (6-tick radial `--ice` burst when favourited), **`ProofSyncSvg`** (curved cubic-bezier SVG optical conduit drawing straight from the tapped heart to the toast pill), and the frosted-glass toast (`Client favourited IMG_1046.JPG · Synced`).
+- **3 Interactive Bento Tiles (`.tools`):** `#141618` cards with directional `1px` specular borders and recessed `#0d0f11` SVG chambers:
+  1. **`DuplicatesVisual`:** Overlapping `1049-sm.webp` mini-frames with hover fan-out, laser scanline sweep, optical caliper arrow, and circular `98%` SVG arc gauge (click or hover replays scan).
+  2. **`ClientListVisual`:** 3-row monospace list (`IMG_1049.JPG`, `IMG_1044.JPG`, `IMG_1088.JPG`) with stroke-drawn SVG checkmarks; clicking `IMG_1088.JPG ?` resolves it interactively into a matched `--ice` check (click again to reopen).
+  3. **`OriginalsVisual`:** Read-only path badge (`Macintosh HD / Shoots / RAW — Untouched`) with clickable/hoverable `lock-svg` shackle snap, `VERIFIED · READ-ONLY SIDECAR` label toggle, and animated SVG integrity trace.
 
 ### 4. FAQ (`#faq`)
-
-2-column grid (`2fr 3fr`, `align-items: start`).
-
-- Left `.faq-intro` uses `position: sticky; top: 120px` on desktop (`position: static` at `<= 890px`).
-- Right `<details>`/`<summary>` rows brighten their top hairline (`rgba(255,255,255,0.36)`) and nudge `.faq-q` `4px` right on hover. `+` rotates `45deg` (`--ice`) when open. Contains all 6 offline/RAW/matching/proofing/platform questions.
+- Sticky left column (`.faq-intro`, `position: sticky; top: 120px`, static at `<= 890px`) displaying **`FaqDialSvg`** — a live circular SVG ring and `0X / 06 OPEN` readout synced to expanded `<details>` items.
+- Right rows brighten their top hairline and nudge `.faq-q` `4px` right on hover; inline `FaqPlusSvg` smoothly collapses its vertical bar and rotates `180deg` into a horizontal `--ice` `−` on open.
 
 ### 5. Closing CTA (`.end`) & Footer
-
-- **Closing Banner (`.end`):** `1044.webp` (`object-position: 50% 92%`) with extended top horizon-melt gradient scrim (`#101112 0% → rgba(16,17,18,0.4) 45% → rgba(16,17,18,0.68) 76% → rgba(16,17,18,0.94) 100%`). Generous bottom padding positions the headline, `#f5f5f4` `Download Pixetil` button, and monospace sub-caption (`v1.1.0 · Apple Silicon & Windows 64-bit · 100% Offline`) clearly above the couple silhouettes.
-- **Footer:** `Brand`, tagline, and right-aligned `Back to top` (`#overview`) separated by a subtle hairline top border.
+- **Closing Banner (`.end`):** `1044.webp` (`object-position: 50% 92%`) with extended horizon-melt scrim (`#101112 0% → rgba(16,17,18,0.4) 45% → rgba(16,17,18,0.68) 76% → rgba(16,17,18,0.94) 100%`), subtle `--end-scroll` image settle, **`EndHorizonSvg`** concentric optical arcs & horizon cross-ticks drawn on scroll reveal, `#f5f5f4` `Download Pixetil` button with hover halo ring, and monospace caption (`v1.1.0 · Apple Silicon & Windows 64-bit · 100% Offline`).
+- **Footer:** **`FooterDividerSvg`** (flex hairline lines flanking a non-distorting center diamond drawn outward on reveal), `Brand`, tagline, and `Back to top` wrapped in **`TopDialSvg`** (circular `--scroll-progress` SVG ring + centered `ChevronUp` lifting on hover).
 
 ---
 
 ## 5. Dialogs
 
 - Shared native `<dialog>` wrapper (`#17191b`, directional `1px` specular border, blurred dark backdrop, Escape / backdrop-click / Close dismissal).
-- **Product Tour (`kind="tour"`):** `01 / 04` monospace counter, recessed `28px` title bar inside `TourImage` (without hover loupe, keeping zoom button `ZoomIn` / `ZoomOut` expanding `.app-shot` to `max(1100px, 160%)`), keyboard `ArrowLeft` / `ArrowRight` wrapping, final-step `#f5f5f4` `Download` button switching to Downloads modal.
-- **Downloads (`kind="downloads"`):** `v1.1.0` monospace metadata, 3 direct download links (`Pixetil-1.1.0-arm64.zip` 152 MB, `Pixetil-Setup-1.1.0-x64.exe` 147 MB, `Pixetil-Portable-1.1.0-x64.exe` 127 MB), and Mac ad hoc signing / Windows earlier-interface note. Binaries staged under `public/downloads/` via [`scripts/stage-downloads.sh`](scripts/stage-downloads.sh).
+- **Product Tour (`kind="tour"`):** `01 / 04` monospace counter, recessed `28px` title bar inside `TourImage` (zoom button `ZoomIn` / `ZoomOut` expands `.app-shot` to `max(1100px, 160%)`), keyboard `ArrowLeft` / `ArrowRight` wrapping, final-step `#f5f5f4` `Download` button.
+- **Downloads (`kind="downloads"`):** Inline `BrandMark` (`44px`), `v1.1.0` monospace specs, 3 direct download links (`Pixetil-1.1.0-arm64.zip` 152 MB, `Pixetil-Setup-1.1.0-x64.exe` 147 MB, `Pixetil-Portable-1.1.0-x64.exe` 127 MB), and Mac ad hoc signing / Windows earlier-interface note.
 
 ---
 
-## 6. Responsive Breakpoints
+## 6. Responsive Breakpoints & Verification
 
 - **`>= 1850px`:** Caps `.hero-art` at `2300px` centered with right-edge fade mask.
-- **`<= 1100px`:** `--edge: 5vw`, `--nav: 80px`, tighter filmstrip, workflow (`33% 1fr`), and bento spacing.
-- **`<= 890px`:** Filmstrip becomes 2 rows, workflow & FAQ stack single-column (`.app-trigger` moves above steps, `.faq-intro` resets to `position: static`), bento cards stack single-column, phone widens to `53%`, viewfinder & HUD bottom inset adjusts to `210px`.
-- **`<= 720px`:** Flex header + `#151719` drawer nav, vertical top-photo hero with per-slide crop overrides, viewfinder & HUD frame the upper `210px` photo zone, near-square thumbnails (`aspect-ratio: 0.95`), `.loupe-hint` hidden, compact `.hero-hint` and `<kbd>` chips, phone text moves above mockup (`48%` wide), footer wraps tagline.
-- **`<= 600px`:** Smaller zoom button (`32×32`), hides `.app-mode` label in recessed title bar so `~/Shoots/Elopement_2026` stays centered, wraps `.proofing-toast` cleanly.
-- **`<= 385px`:** Compact CTAs, hides hero `.count`, wraps `.dup-visual` if narrow.
-
----
-
-## 7. Verification
-
-- **`npm run typecheck`** (`tsc --noEmit`) and **`npm run build`** (`next build`) compile cleanly.
-- **`npm test` ([`scripts/smoke.mjs`](scripts/smoke.mjs)):** Verifies zero overflow, hero controls, `Instrument Serif`, hero interactions, tour zoom/navigation, download `HEAD` `200` + exact `Content-Length`, mobile menu, workflow step switch, FAQ disclosure, and back-to-top scrolling across 9 viewports (`1440×900` to `320×670`).
-- **Interactive verification:** Checked `JetBrains Mono` loaded, Hero HUD flash (`FLAGGED · PICK`), Workflow Step 2 `2.0×` optical loupe, Proofing phone heart toggle & frosted-glass toast (`Client favourited IMG_1046.JPG · Synced`), sticky FAQ hover shift, `.end` gradient melt/caption legibility, and zero console errors/warnings.
+- **`<= 1100px` / `<= 890px`:** Tighter spacing; filmstrip becomes 2 rows; workflow, bento, and FAQ collapse single-column (`.faq-intro` resets to static); phone widens to `53%`.
+- **`<= 720px`:** Mobile drawer nav, vertical top-photo hero, `.vf-scale` and `.vf-vernier` hidden so the `210px` mobile viewfinder stays clean, near-square thumbnails, `.loupe-hint` hidden, footer wraps tagline.
+- **`<= 600px` / `<= 385px`:** Smaller zoom control, hides `.app-mode` title bar label, wraps `.proofing-toast`, hides hero `.count`, wraps `.dup-visual`.
+- **Verification:** `npm run typecheck` and `npm run build` pass cleanly; `SCREENSHOTS=previews npm test` passes all 9 viewports (`1440×900` to `320×670`), interaction checks, and download `HEAD`/`Content-Length` checks; interactive Playwright checks verify unique SVG IDs, scroll CSS vars, zero bento overflow at `1024px`, viewfinder reticle/ruler/vernier, `2.0×` loupe dial, sync conduit + toast, bento tile interactions, FAQ `−` morph + live dial, horizon arcs, `scroll-vernier` full-width scaleX progress, and centered `Back to top` dial arrow with zero console errors/warnings.

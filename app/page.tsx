@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import {
-  ArrowUp,
   ArrowDownToLine,
   ArrowLeft,
   ArrowRight,
@@ -18,12 +17,10 @@ import {
   Heart,
   Images,
   ListChecks,
-  Lock,
   Menu,
   Monitor,
   PanelsTopLeft,
   Play,
-  Plus,
   ScanSearch,
   Send,
   Star,
@@ -32,6 +29,27 @@ import {
   ZoomOut,
   type LucideIcon,
 } from "lucide-react";
+import {
+  BrandMark,
+  ClientListVisual,
+  DuplicatesVisual,
+  EndHorizonSvg,
+  FaqDialSvg,
+  FaqPlusSvg,
+  FlagArcSvg,
+  FooterDividerSvg,
+  HeartBurstSvg,
+  HeroViewfinderSvg,
+  LoupeDialSvg,
+  OriginalsVisual,
+  ProofSyncSvg,
+  StageScanSvg,
+  TopDialSvg,
+  TourApertureRing,
+  WorkflowRailTicks,
+  useOpticalScroll,
+  useReveal,
+} from "./optical";
 
 const photos = [
   {
@@ -169,7 +187,7 @@ const links = [
 function Brand() {
   return (
     <a className="brand" href="#overview" aria-label="Pixetil home">
-      <img src="/mark.svg" alt="" width="34" height="34" />
+      <BrandMark size={33} />
       Pixetil
     </a>
   );
@@ -253,6 +271,21 @@ function Header({ getApp }: { getApp: () => void }) {
           {menu ? <X /> : <Menu />}
         </button>
       </div>
+      <svg
+        className="scroll-vernier"
+        viewBox="0 0 100 2"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <line
+          x1="0"
+          y1="1"
+          x2="100"
+          y2="1"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+      </svg>
     </header>
   );
 }
@@ -275,7 +308,12 @@ function Hero({ getApp, tour }: { getApp: () => void; tour: () => void }) {
     kind: "pick" | "unpick" | "rate" | "clear-rate";
     value?: number;
   } | null>(null);
+  const [pulse, setPulse] = useState<{
+    seq: number;
+    kind: "focus" | "pick" | "rate";
+  }>({ seq: 0, kind: "focus" });
   const hudSeq = useRef(0);
+  const pulseSeq = useRef(0);
   const hudTimer = useRef<number | null>(null);
   const start = useRef<[number, number] | null>(null);
   const hero = useRef<HTMLElement>(null);
@@ -286,6 +324,11 @@ function Hero({ getApp, tour }: { getApp: () => void; tour: () => void }) {
       if (hudTimer.current !== null) window.clearTimeout(hudTimer.current);
     };
   }, []);
+
+  const triggerPulse = (kind: "focus" | "pick" | "rate") => {
+    pulseSeq.current += 1;
+    setPulse({ seq: pulseSeq.current, kind });
+  };
 
   const flashHud = (
     kind: "pick" | "unpick" | "rate" | "clear-rate",
@@ -302,21 +345,25 @@ function Hero({ getApp, tour }: { getApp: () => void; tour: () => void }) {
   const update = (offset: number) => {
     setInteracted(true);
     setIndex((i) => (i + offset + photos.length) % photos.length);
+    triggerPulse("focus");
   };
   const jump = (nextIndex: number) => {
     setInteracted(true);
     setIndex(nextIndex);
+    triggerPulse("focus");
   };
   const score = (n: number) => {
     setInteracted(true);
     rate((s) => s.map((v, i) => (i === index ? n : v)));
     flashHud(n === 0 ? "clear-rate" : "rate", n);
+    triggerPulse("rate");
   };
   const flag = () => {
     setInteracted(true);
     const nextPick = !picks[index];
     mark((p) => p.map((v, i) => (i === index ? nextPick : v)));
     flashHud(nextPick ? "pick" : "unpick");
+    triggerPulse("pick");
   };
   useEffect(() => {
     function keyboard(e: KeyboardEvent) {
@@ -368,12 +415,12 @@ function Hero({ getApp, tour }: { getApp: () => void; tour: () => void }) {
             src={"/images/" + p.id + ".webp"}
           />
         ))}
-        <div className="viewfinder" aria-hidden="true">
-          <i className="vf-tl" />
-          <i className="vf-tr" />
-          <i className="vf-bl" />
-          <i className="vf-br" />
-        </div>
+        <HeroViewfinderSvg
+          index={index}
+          total={photos.length}
+          pulseKey={pulse.seq}
+          pulseKind={pulse.kind}
+        />
         <div className="hero-hud-layer" aria-hidden="true">
           {hud && (
             <div key={hud.seq} className="hero-hud" data-kind={hud.kind}>
@@ -430,6 +477,7 @@ function Hero({ getApp, tour }: { getApp: () => void; tour: () => void }) {
             </button>
             <button className="tour-link" onClick={tour}>
               <span>
+                <TourApertureRing />
                 <Play size={13} fill="currentColor" />
               </span>
               Take a tour
@@ -465,6 +513,7 @@ function Hero({ getApp, tour }: { getApp: () => void; tour: () => void }) {
               className="flag"
               onClick={flag}
             >
+              <FlagArcSvg active={picks[index]} />
               <Flag size={20} fill={picks[index] ? "currentColor" : "none"} />
             </button>
             <div>
@@ -577,6 +626,7 @@ function AppScreen({ step, loupe = false }: { step: number; loupe?: boolean }) {
           src={"/images/" + item.shot + ".webp"}
           alt={item.alt}
         />
+        {loupe && <StageScanSvg key={"scan-" + item.shot} />}
         {canLoupe && !lens && (
           <span className="loupe-hint" aria-hidden="true">
             <ScanSearch size={12} />
@@ -595,7 +645,7 @@ function AppScreen({ step, loupe = false }: { step: number; loupe?: boolean }) {
               backgroundPosition: `${86 - lens.x * 2}px ${86 - lens.y * 2}px`,
             }}
           >
-            <i className="loupe-cross" />
+            <LoupeDialSvg angleDeg={(lens.x / Math.max(1, lens.w) - 0.5) * 44} />
             <span className="loupe-readout">2.0×</span>
           </span>
         )}
@@ -628,7 +678,7 @@ function Workflow({ tour }: { tour: (s: number) => void }) {
   }, [step]);
 
   return (
-    <section className="workflow section" id="workflow">
+    <section className="workflow section" id="workflow" data-reveal="">
       <div className="wrap">
         <div className="eyebrow">The workflow</div>
         <h2>
@@ -637,6 +687,7 @@ function Workflow({ tour }: { tour: (s: number) => void }) {
         <div className="flow-grid">
           <div className="steps">
             <span className="step-rail" aria-hidden="true">
+              <WorkflowRailTicks />
               <i
                 className="step-rail-bar"
                 style={{
@@ -709,11 +760,16 @@ function Features() {
   const [tapped, setTapped] = useState(false);
   const [toast, setToast] = useState<{
     seq: number;
+    idx: number;
     file: string;
     added: boolean;
   } | null>(null);
+  const [burst, setBurst] = useState<{ seq: number; idx: number } | null>(null);
   const toastSeq = useRef(0);
   const toastTimer = useRef<number | null>(null);
+  const proofRef = useRef<HTMLDivElement>(null);
+  const heartRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [conduit, setConduit] = useState<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     return () => {
@@ -727,24 +783,47 @@ function Features() {
     setFavs((prev) => prev.map((v, i) => (i === idx ? added : v)));
     setTapped(true);
     toastSeq.current += 1;
-    setToast({ seq: toastSeq.current, file, added });
+    const seq = toastSeq.current;
+    setToast({ seq, idx, file, added });
+    if (added) setBurst({ seq, idx });
+
+    const proofRect = proofRef.current?.getBoundingClientRect();
+    const btnRect = heartRefs.current[idx]?.getBoundingClientRect();
+    if (proofRect && btnRect) {
+      setConduit({
+        x: ((btnRect.left + btnRect.width / 2 - proofRect.left) / proofRect.width) * 100,
+        y: ((btnRect.top + btnRect.height / 2 - proofRect.top) / proofRect.height) * 100,
+      });
+    } else {
+      setConduit(null);
+    }
+
     if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => {
       setToast(null);
+      setConduit(null);
     }, 3400);
   };
 
   return (
-    <section className="features section" id="features">
+    <section className="features section" id="features" data-reveal="">
       <div className="wrap">
         <div className="feature-row">
-          <div className="proof">
+          <div className="proof" ref={proofRef}>
             <img
               loading="lazy"
               src="/images/1046.webp"
               alt="A bouquet lit by the setting sun"
               className="proof-bg"
             />
+            {toast && conduit && (
+              <ProofSyncSvg
+                key={"sync-" + toast.seq}
+                fromX={conduit.x}
+                fromY={conduit.y}
+                added={toast.added}
+              />
+            )}
             <div className="phone">
               <div className="phone-screen">
                 <img
@@ -755,6 +834,9 @@ function Features() {
                 {proofPhotos.map((item, idx) => (
                   <button
                     key={item.id}
+                    ref={(el) => {
+                      heartRefs.current[idx] = el;
+                    }}
                     type="button"
                     className={
                       "proof-heart" +
@@ -776,6 +858,9 @@ function Features() {
                       aria-hidden="true"
                       fill={favs[idx] ? "currentColor" : "none"}
                     />
+                    {burst && burst.idx === idx && (
+                      <HeartBurstSvg key={"burst-" + burst.seq} />
+                    )}
                   </button>
                 ))}
               </div>
@@ -829,21 +914,8 @@ function Features() {
           </div>
         </div>
         <div className="tools">
-          <article className="bento-card">
-            <div className="bento-visual dup-visual" aria-hidden="true">
-              <div className="dup-stack">
-                <span className="dup-frame dup-back">
-                  <img src="/images/1049-sm.webp" alt="" loading="lazy" />
-                </span>
-                <span className="dup-frame dup-front">
-                  <img src="/images/1049-sm.webp" alt="" loading="lazy" />
-                </span>
-              </div>
-              <span className="match-pill">
-                <i />
-                98% match
-              </span>
-            </div>
+          <article className="bento-card" data-reveal="">
+            <DuplicatesVisual />
             <div className="bento-copy">
               <ScanSearch size={22} />
               <h3>{features[0][1]}</h3>
@@ -851,23 +923,8 @@ function Features() {
             </div>
           </article>
 
-          <article className="bento-card">
-            <div className="bento-visual" aria-hidden="true">
-              <div className="match-list">
-                <div className="match-row">
-                  <span>IMG_1049.JPG</span>
-                  <span className="status-ok">✓</span>
-                </div>
-                <div className="match-row">
-                  <span>IMG_1044.JPG</span>
-                  <span className="status-ok">✓</span>
-                </div>
-                <div className="match-row">
-                  <span>IMG_1088.JPG</span>
-                  <span className="status-warn">?</span>
-                </div>
-              </div>
-            </div>
+          <article className="bento-card" data-reveal="">
+            <ClientListVisual />
             <div className="bento-copy">
               <ListChecks size={22} />
               <h3>{features[1][1]}</h3>
@@ -875,16 +932,8 @@ function Features() {
             </div>
           </article>
 
-          <article className="bento-card">
-            <div className="bento-visual" aria-hidden="true">
-              <div className="path-badge">
-                <div className="path-line">
-                  <Lock size={13} />
-                  <span>Macintosh HD / Shoots / RAW — Untouched</span>
-                </div>
-                <div className="path-meta">READ-ONLY · LOCAL SIDECAR</div>
-              </div>
-            </div>
+          <article className="bento-card" data-reveal="">
+            <OriginalsVisual />
             <div className="bento-copy">
               <HardDrive size={22} />
               <h3>{features[2][1]}</h3>
@@ -898,20 +947,36 @@ function Features() {
 }
 
 function FAQ() {
+  const [openMap, setOpenMap] = useState<boolean[]>(() =>
+    questions.map(() => false),
+  );
+  const openCount = openMap.filter(Boolean).length;
+
   return (
-    <section id="faq" className="faq section wrap">
+    <section id="faq" className="faq section wrap" data-reveal="">
       <div className="faq-intro">
         <div className="eyebrow">FAQ</div>
         <h2>
           Good to <em>know.</em>
         </h2>
+        <FaqDialSvg open={openCount} total={questions.length} />
       </div>
       <div className="questions">
-        {questions.map(([title, text]) => (
-          <details key={title}>
+        {questions.map(([title, text], i) => (
+          <details
+            key={title}
+            onToggle={(e) => {
+              const isOpen = e.currentTarget.open;
+              setOpenMap((prev) =>
+                prev[i] === isOpen
+                  ? prev
+                  : prev.map((v, idx) => (idx === i ? isOpen : v)),
+              );
+            }}
+          >
             <summary>
               <span className="faq-q">{title}</span>
-              <Plus size={20} />
+              <FaqPlusSvg />
             </summary>
             <p>{text}</p>
           </details>
@@ -1045,7 +1110,7 @@ function Tour({
 function Downloads({ close }: { close: () => void }) {
   return (
     <Dialog close={close} title="Download Pixetil" kind="downloads">
-      <img src="/mark.svg" width={44} height={44} alt="" />
+      <BrandMark size={44} />
       <h2>Download Pixetil</h2>
       <p>
         Desktop edition · <span className="mono">v1.1.0</span>
@@ -1088,6 +1153,8 @@ function Downloads({ close }: { close: () => void }) {
 export default function Page() {
   const [mode, setMode] = useState<"downloads" | "tour" | null>(null);
   const [step, setStep] = useState(0);
+  useOpticalScroll();
+  useReveal();
   const getApp = () => setMode("downloads");
   const close = () => setMode(null);
   const openTour = (i = 0) => {
@@ -1105,13 +1172,14 @@ export default function Page() {
         <Workflow tour={openTour} />
         <Features />
         <FAQ />
-        <section className="end">
+        <section className="end" data-reveal="">
           <img src="/images/1044.webp" loading="lazy" alt="" />
-          <div className="wrap">
+          <EndHorizonSvg />
+          <div className="wrap end-inner">
             <h2>
               Ready for your <em>next shoot?</em>
             </h2>
-            <button className="primary" onClick={getApp}>
+            <button className="primary end-cta" onClick={getApp}>
               <Download size={19} />
               Download Pixetil
             </button>
@@ -1121,11 +1189,14 @@ export default function Page() {
           </div>
         </section>
       </main>
+      <div className="wrap" data-reveal="">
+        <FooterDividerSvg />
+      </div>
       <footer className="wrap">
         <Brand />
         <span>Photo culling and delivery for Mac and Windows</span>
-        <a href="#overview">
-          Back to top <ArrowUp size={15} />
+        <a href="#overview" className="back-to-top">
+          Back to top <TopDialSvg />
         </a>
       </footer>
       {mode === "downloads" && <Downloads close={close} />}
