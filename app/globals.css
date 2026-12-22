@@ -2068,6 +2068,14 @@ dialog::backdrop {
     transition: none !important;
     animation: none !important;
   }
+  [data-motion-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  [data-motion-line] {
+    opacity: 1 !important;
+    stroke-dashoffset: 0 !important;
+  }
   .strip-progress-bar {
     stroke-dashoffset: 0 !important;
   }

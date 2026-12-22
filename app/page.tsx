@@ -6,7 +6,6 @@ import {
   MotionConfig,
   motion,
   useInView,
-  useReducedMotion,
   useScroll,
   useTransform,
 } from "motion/react";
@@ -41,6 +40,7 @@ import {
   StaggerGroup,
   StaggerItem,
   TIMING,
+  useMountedReducedMotion,
 } from "./motion";
 import {
   ClientListIcon,
@@ -944,7 +944,7 @@ function Features() {
   const handoffRef = useRef<HTMLDivElement>(null);
   const handoffInView = useInView(handoffRef, { once: true, amount: 0.45 });
   const isDesktop = useIsDesktop();
-  const reduced = useReducedMotion();
+  const reduced = useMountedReducedMotion();
   const timer = useRef<number | null>(null);
 
   const { scrollYProgress } = useScroll({
@@ -986,11 +986,12 @@ function Features() {
               style={{ y: bgY }}
             />
             <motion.div
+              data-motion-reveal=""
               className="phone"
-              initial={reduced ? false : { opacity: 0, y: 18 }}
+              initial={{ opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: "some" }}
-              transition={{ duration: reduced ? 0 : 0.62, ease: EASE }}
+              transition={{ duration: 0.62, ease: EASE }}
             >
               <div className="phone-screen">
                 <img
@@ -1155,7 +1156,7 @@ function FinalCTA({ getApp }: { getApp: () => void }) {
   const [hoverCta, setHoverCta] = useState(false);
   const endRef = useRef<HTMLElement>(null);
   const isDesktop = useIsDesktop();
-  const reduced = useReducedMotion();
+  const reduced = useMountedReducedMotion();
   const { scrollYProgress } = useScroll({
     target: endRef,
     offset: ["start end", "end end"],
@@ -1180,21 +1181,23 @@ function FinalCTA({ getApp }: { getApp: () => void }) {
         <h2>
           <span className="line-clip">
             <motion.span
+              data-motion-reveal=""
               className="line-in"
-              initial={reduced ? false : { y: 18, opacity: 0 }}
+              initial={{ y: 18, opacity: 0 }}
               whileInView={{ y: 0, opacity: 1 }}
               viewport={{ once: true, amount: "some" }}
-              transition={{ duration: reduced ? 0 : 0.56, ease: EASE }}
+              transition={{ duration: 0.56, ease: EASE }}
             >
               Ready for your <em>next shoot?</em>
             </motion.span>
           </span>
         </h2>
         <motion.div
-          initial={reduced ? false : { opacity: 0, y: 12 }}
+          data-motion-reveal=""
+          initial={{ opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: "some" }}
-          transition={{ duration: reduced ? 0 : 0.5, delay: reduced ? 0 : 0.14, ease: EASE }}
+          transition={{ duration: 0.5, delay: 0.14, ease: EASE }}
         >
           <button
             className="primary end-cta"
