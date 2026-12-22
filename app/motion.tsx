@@ -7,7 +7,7 @@ import {
   type ReactNode,
   type HTMLAttributes,
 } from "react";
-import { motion, useInView } from "motion/react";
+import { motion, useInView, useReducedMotion } from "motion/react";
 
 export const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -20,10 +20,11 @@ export const TIMING = {
   stagger: 0.08,
 } as const;
 
-export const VIEWPORT_ONCE = { once: true, amount: 0.2 } as const;
+export const VIEWPORT_ONCE = { once: true, amount: "some" } as const;
 
 /**
  * Reusable upward fade reveal synced to viewport entry.
+ * Renders immediately visible when prefers-reduced-motion is enabled.
  */
 export function Reveal({
   children,
@@ -38,13 +39,14 @@ export function Reveal({
   y?: number;
   duration?: number;
 }) {
+  const reduced = useReducedMotion();
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y }}
+      initial={reduced ? false : { opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={VIEWPORT_ONCE}
-      transition={{ duration, delay, ease: EASE }}
+      transition={{ duration: reduced ? 0 : duration, delay: reduced ? 0 : delay, ease: EASE }}
     >
       {children}
     </motion.div>
@@ -65,16 +67,20 @@ export function StaggerGroup({
   stagger?: number;
   delayChildren?: number;
 }) {
+  const reduced = useReducedMotion();
   return (
     <motion.div
       className={className}
-      initial="hidden"
+      initial={reduced ? false : "hidden"}
       whileInView="visible"
       viewport={VIEWPORT_ONCE}
       variants={{
         hidden: {},
         visible: {
-          transition: { staggerChildren: stagger, delayChildren },
+          transition: {
+            staggerChildren: reduced ? 0 : stagger,
+            delayChildren: reduced ? 0 : delayChildren,
+          },
         },
       }}
     >
@@ -92,15 +98,16 @@ export function StaggerItem({
   className?: string;
   y?: number;
 }) {
+  const reduced = useReducedMotion();
   return (
     <motion.div
       className={className}
       variants={{
-        hidden: { opacity: 0, y },
+        hidden: reduced ? { opacity: 1, y: 0 } : { opacity: 0, y },
         visible: {
           opacity: 1,
           y: 0,
-          transition: { duration: TIMING.reveal, ease: EASE },
+          transition: { duration: reduced ? 0 : TIMING.reveal, ease: EASE },
         },
       }}
     >
@@ -121,6 +128,7 @@ export function SectionLabel({
   immediate?: boolean;
   delay?: number;
 }) {
+  const reduced = useReducedMotion();
   return (
     <div className="eyebrow">
       <svg
@@ -139,14 +147,14 @@ export function SectionLabel({
           stroke="currentColor"
           strokeWidth="1"
           strokeLinecap="round"
-          initial={{ pathLength: 0, opacity: 0 }}
+          initial={reduced ? false : { pathLength: 0, opacity: 0 }}
           {...(immediate
             ? { animate: { pathLength: 1, opacity: 1 } }
             : {
                 whileInView: { pathLength: 1, opacity: 1 },
                 viewport: VIEWPORT_ONCE,
               })}
-          transition={{ duration: 0.65, delay, ease: EASE }}
+          transition={{ duration: reduced ? 0 : 0.65, delay: reduced ? 0 : delay, ease: EASE }}
         />
       </svg>
       <span>{children}</span>
@@ -169,11 +177,12 @@ export function AnimatedIcon({
   replayOnHover?: boolean;
 } & Omit<HTMLAttributes<HTMLSpanElement>, "children">) {
   const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.35 });
+  const inView = useInView(ref, { once: true, amount: "some" });
+  const reduced = useReducedMotion();
   const [replay, setReplay] = useState(0);
 
   const trigger = () => {
-    if (replayOnHover) setReplay((r) => r + 1);
+    if (replayOnHover && !reduced) setReplay((r) => r + 1);
   };
 
   return (
@@ -184,7 +193,7 @@ export function AnimatedIcon({
       onFocus={trigger}
       {...rest}
     >
-      {children(replay, inView)}
+      {children(replay, reduced ? true : inView)}
     </span>
   );
 }

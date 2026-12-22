@@ -6,6 +6,7 @@ import {
   MotionConfig,
   motion,
   useInView,
+  useReducedMotion,
   useScroll,
   useTransform,
 } from "motion/react";
@@ -943,6 +944,7 @@ function Features() {
   const handoffRef = useRef<HTMLDivElement>(null);
   const handoffInView = useInView(handoffRef, { once: true, amount: 0.45 });
   const isDesktop = useIsDesktop();
+  const reduced = useReducedMotion();
   const timer = useRef<number | null>(null);
 
   const { scrollYProgress } = useScroll({
@@ -985,10 +987,10 @@ function Features() {
             />
             <motion.div
               className="phone"
-              initial={{ opacity: 0, y: 18 }}
+              initial={reduced ? false : { opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.62, ease: EASE }}
+              viewport={{ once: true, amount: "some" }}
+              transition={{ duration: reduced ? 0 : 0.62, ease: EASE }}
             >
               <div className="phone-screen">
                 <img
@@ -1062,7 +1064,7 @@ function Features() {
               </div>
               <ProofHandoffSvg
                 playKey={handoffKey}
-                active={handoffInView || handoffKey > 0}
+                active={Boolean(reduced) || handoffInView || handoffKey > 0}
               />
               <div className="handoff-summary" aria-live="polite">
                 {selectedFiles.length > 0
@@ -1153,39 +1155,46 @@ function FinalCTA({ getApp }: { getApp: () => void }) {
   const [hoverCta, setHoverCta] = useState(false);
   const endRef = useRef<HTMLElement>(null);
   const isDesktop = useIsDesktop();
+  const reduced = useReducedMotion();
   const { scrollYProgress } = useScroll({
     target: endRef,
     offset: ["start end", "end end"],
   });
-  const imgY = useTransform(scrollYProgress, [0, 1], isDesktop ? [-18, 10] : [0, 0]);
+  const imgY = useTransform(
+    scrollYProgress,
+    [0, 1],
+    isDesktop && !reduced ? [-14, 10] : [0, 0],
+  );
 
   return (
     <section className="end" ref={endRef}>
-      <motion.img
-        src="/images/1044.webp"
-        loading="lazy"
-        alt=""
-        style={{ y: imgY }}
-      />
+      <div className="end-media" aria-hidden="true">
+        <motion.img
+          src="/images/1044.webp"
+          loading="lazy"
+          alt=""
+          style={{ y: imgY, scale: isDesktop && !reduced ? 1.07 : 1 }}
+        />
+      </div>
       <div className="wrap end-inner">
         <h2>
           <span className="line-clip">
             <motion.span
               className="line-in"
-              initial={{ y: 18, opacity: 0 }}
+              initial={reduced ? false : { y: 18, opacity: 0 }}
               whileInView={{ y: 0, opacity: 1 }}
-              viewport={{ once: true, amount: 0.35 }}
-              transition={{ duration: 0.56, ease: EASE }}
+              viewport={{ once: true, amount: "some" }}
+              transition={{ duration: reduced ? 0 : 0.56, ease: EASE }}
             >
               Ready for your <em>next shoot?</em>
             </motion.span>
           </span>
         </h2>
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={reduced ? false : { opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.35 }}
-          transition={{ duration: 0.5, delay: 0.14, ease: EASE }}
+          viewport={{ once: true, amount: "some" }}
+          transition={{ duration: reduced ? 0 : 0.5, delay: reduced ? 0 : 0.14, ease: EASE }}
         >
           <button
             className="primary end-cta"
